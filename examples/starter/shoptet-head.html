@@ -1,0 +1,13 @@
+<!--
+  Multipack – vložka do HLAVIČKY stránky.
+
+  Kam: Shoptet administrace → Vzhled a obsah → Editor vzhledu → HTML kód → sekce HEAD.
+  Kód se vloží před </head> na každé stránce e-shopu; widget se sám aktivuje jen tam,
+  kde v obsahu stránky najde shortcode [w-multipack-…].
+
+  Předpoklad: soubor multipack.css je přes FTP nahraný do /user/documents/multipack/.
+
+  Číslo ve ?v= je ruční cache busting. Po každé změně CSS ho zvyšte,
+  jinak prohlížeči zůstane stará verze v cache.
+-->
+<link rel="stylesheet" href="/user/documents/multipack/multipack.css?v=1.0.0">

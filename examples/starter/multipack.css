@@ -1,0 +1,562 @@
+/*!
+ * Multipack – ukázkové („starter") styly widgetu „Sestav si vlastní balíček".
+ *
+ * Pravidla, kterých se tenhle soubor drží a která doporučujeme dodržet i vám:
+ *  1. Všechno je zanořené pod `.wt-multipack` – widget nikdy nesahá na globální
+ *     selektory šablony (žádné `h2 {}`, `.content-inner {}` apod.).
+ *  2. Barvy, rádiusy a mezery jsou CSS proměnné na `.wt-multipack`. Sladění
+ *     s šablonou je pak otázkou jednoho bloku, ne přepisování celého souboru.
+ *  3. Proměnné šablony se čtou s fallbackem – `var(--color-primary, #2f6fed)` –
+ *     takže widget vypadá rozumně i na šabloně, která je nedefinuje.
+ *
+ * Vzhled je záměrně neutrální. Počítejte s tím, že si ho přebarvíte.
+ */
+
+/* ==================================================================
+ * 1) TOKENY – tady se ladí vzhled k šabloně (nejčastěji jen barvy)
+ * ================================================================== */
+
+.wt-multipack {
+    /* Hlavní barva = tlačítka, ceny, aktivní stavy. Nejčastěji měněná hodnota. */
+    --wtm-color-primary: var(--color-primary, #2f6fed);
+    --wtm-color-primary-hover: var(--color-primary-hover, #2456c4);
+    --wtm-color-primary-contrast: #fff;
+
+    /* Text a plochy */
+    --wtm-color-text: var(--color-text, #1f2430);
+    --wtm-color-muted: #6b7280;
+    --wtm-color-border: #e3e6eb;
+    --wtm-color-surface: #fff;
+    --wtm-color-surface-alt: #f6f7f9;
+
+    /* Stavové barvy – dostupnost, hlášky */
+    --wtm-color-success: #1b8a4b;
+    --wtm-color-danger: #c0392b;
+    --wtm-color-star: #f2a43a;
+    --wtm-color-star-empty: #d8dce2;
+
+    /* Tvarosloví */
+    --wtm-radius: 10px;
+    --wtm-gap: 20px;
+    --wtm-shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.1);
+
+    /* Písmo dědíme ze šablony, ať widget nevypadá jako cizí těleso. */
+    font-family: inherit;
+    color: var(--wtm-color-text);
+
+    display: block;
+    margin: 32px 0;
+}
+
+.wt-multipack *,
+.wt-multipack *::before,
+.wt-multipack *::after {
+    box-sizing: border-box;
+}
+
+/* ==================================================================
+ * 2) HLAVIČKA
+ * ================================================================== */
+
+.wt-multipack__head {
+    margin-bottom: var(--wtm-gap);
+}
+
+.wt-multipack__heading {
+    margin: 0 0 6px;
+    font-size: 1.5rem;
+    line-height: 1.25;
+}
+
+.wt-multipack__lead {
+    margin: 0;
+    color: var(--wtm-color-muted);
+}
+
+/* ==================================================================
+ * 3) SLOTY – automatická mřížka pro 2 až 5 slotů
+ * ================================================================== */
+
+.wt-multipack__slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: var(--wtm-gap);
+    margin-bottom: var(--wtm-gap);
+}
+
+.wt-multipack__slot {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+}
+
+.wt-multipack__slot-label {
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+/* Vlastní šipka roletky – inline SVG, žádný externí obrázek */
+.wt-multipack__select-wrap {
+    position: relative;
+}
+
+.wt-multipack__select-wrap::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    width: 10px;
+    height: 6px;
+    transform: translateY(-50%);
+    pointer-events: none;
+    background-color: currentColor;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z'/%3E%3C/svg%3E") no-repeat center / contain;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z'/%3E%3C/svg%3E") no-repeat center / contain;
+}
+
+.wt-multipack__select {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    border: 1px solid var(--wtm-color-border);
+    border-radius: var(--wtm-radius);
+    background: var(--wtm-color-surface);
+    color: inherit;
+    font: inherit;
+    line-height: 1.3;
+    cursor: pointer;
+}
+
+.wt-multipack__select:hover {
+    border-color: var(--wtm-color-primary);
+}
+
+/* ==================================================================
+ * 4) KARTA VYBRANÉHO PRODUKTU
+ * ================================================================== */
+
+.wt-multipack__card {
+    flex: 1;
+}
+
+.wt-multipack__card-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 14px;
+    border: 1px solid var(--wtm-color-border);
+    border-radius: var(--wtm-radius);
+    background: var(--wtm-color-surface);
+    box-shadow: var(--wtm-shadow);
+}
+
+/* Prázdný slot je vizuálně potlačený – vazba je na atribut, ne na text.
+   (Nikdy nestylujte podle `alt="…"`, s lokalizací by se to tiše rozbilo.) */
+.wt-multipack__card-inner[data-empty] {
+    border-style: dashed;
+    box-shadow: none;
+    background: var(--wtm-color-surface-alt);
+    color: var(--wtm-color-muted);
+}
+
+.wt-multipack__card-image {
+    display: block;
+    width: 100%;
+    height: 160px;
+    object-fit: contain;
+    background: var(--wtm-color-surface-alt);
+    border-radius: calc(var(--wtm-radius) - 4px);
+}
+
+.wt-multipack__card-inner[data-empty] .wt-multipack__card-image {
+    opacity: 0.45;
+}
+
+.wt-multipack__card-name {
+    margin: 0;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.wt-multipack__card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 0.85rem;
+    color: var(--wtm-color-muted);
+}
+
+.wt-multipack__card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 6px;
+}
+
+.wt-multipack__card-price {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.wt-multipack__card-link {
+    font-size: 0.85rem;
+    color: var(--wtm-color-primary);
+    text-decoration: underline;
+}
+
+/* Dostupnost */
+.wt-multipack__stock {
+    color: var(--wtm-color-success);
+    white-space: nowrap;
+}
+
+.wt-multipack__stock.is-out {
+    color: var(--wtm-color-danger);
+}
+
+/* ==================================================================
+ * 5) HVĚZDIČKY – čisté CSS, bez ikonového fontu šablony
+ * ================================================================== */
+
+.wt-multipack__rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.wt-multipack__stars {
+    display: inline-flex;
+    line-height: 1;
+}
+
+.wt-multipack__star::before {
+    content: '★';
+    font-size: 0.95rem;
+}
+
+.wt-multipack__star.is-full::before {
+    color: var(--wtm-color-star);
+}
+
+.wt-multipack__star.is-empty::before {
+    color: var(--wtm-color-star-empty);
+}
+
+/* Půlhvězda: barevná levá polovina, zbytek prázdný */
+.wt-multipack__star.is-half::before {
+    background: linear-gradient(90deg, var(--wtm-color-star) 50%, var(--wtm-color-star-empty) 50%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ==================================================================
+ * 6) SHRNUTÍ – ceny, množství, tlačítko
+ * ================================================================== */
+
+.wt-multipack__summary {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--wtm-gap);
+    padding: 18px;
+    border: 1px solid var(--wtm-color-border);
+    border-radius: var(--wtm-radius);
+    background: var(--wtm-color-surface-alt);
+}
+
+/* Ceny vlevo, množství a tlačítko vpravo; úspora se vejde pod ceny. */
+.wt-multipack__prices {
+    margin: 0;
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.wt-multipack__price-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+}
+
+.wt-multipack__price-row dt {
+    color: var(--wtm-color-muted);
+    font-size: 0.9rem;
+}
+
+.wt-multipack__price-row dd {
+    margin: 0;
+}
+
+.wt-multipack__price-original {
+    color: var(--wtm-color-muted);
+    text-decoration: line-through;
+}
+
+.wt-multipack__price-pack {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--wtm-color-primary);
+}
+
+.wt-multipack__savings {
+    grid-column: 1;
+    grid-row: 2;
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--wtm-color-success);
+}
+
+.wt-multipack__savings:empty {
+    display: none;
+}
+
+/* Množstevní přepínač */
+.wt-multipack__quantity {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wt-multipack__summary .wt-multipack__button {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+}
+
+.wt-multipack__quantity-label {
+    font-size: 0.85rem;
+    color: var(--wtm-color-muted);
+}
+
+.wt-multipack__stepper {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1px solid var(--wtm-color-border);
+    border-radius: var(--wtm-radius);
+    background: var(--wtm-color-surface);
+    overflow: hidden;
+}
+
+.wt-multipack__step {
+    width: 40px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.wt-multipack__step:hover {
+    background: var(--wtm-color-surface-alt);
+}
+
+.wt-multipack__quantity-input {
+    width: 56px;
+    padding: 10px 4px;
+    border: 0;
+    border-left: 1px solid var(--wtm-color-border);
+    border-right: 1px solid var(--wtm-color-border);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: center;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.wt-multipack__quantity-input::-webkit-outer-spin-button,
+.wt-multipack__quantity-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* ==================================================================
+ * 7) TLAČÍTKA
+ * ================================================================== */
+
+.wt-multipack__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 12px 24px;
+    border: 1px solid transparent;
+    border-radius: var(--wtm-radius);
+    font: inherit;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.wt-multipack__button--primary {
+    background: var(--wtm-color-primary);
+    color: var(--wtm-color-primary-contrast);
+}
+
+.wt-multipack__button--primary:hover:not(:disabled) {
+    background: var(--wtm-color-primary-hover);
+}
+
+.wt-multipack__button--ghost {
+    background: transparent;
+    border-color: var(--wtm-color-border);
+    color: inherit;
+}
+
+.wt-multipack__button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.wt-multipack__button.is-busy {
+    cursor: progress;
+}
+
+/* Viditelný focus – nikdy neodstraňujte bez náhrady, je to podmínka přístupnosti. */
+.wt-multipack__button:focus-visible,
+.wt-multipack__select:focus-visible,
+.wt-multipack__step:focus-visible,
+.wt-multipack__quantity-input:focus-visible,
+.wt-multipack__card-link:focus-visible {
+    outline: 2px solid var(--wtm-color-primary);
+    outline-offset: 2px;
+}
+
+/* ==================================================================
+ * 8) STAVY – načítání, chyba, hlášky
+ * ================================================================== */
+
+.wt-multipack__loading,
+.wt-multipack__error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 40px 20px;
+    border: 1px solid var(--wtm-color-border);
+    border-radius: var(--wtm-radius);
+    background: var(--wtm-color-surface-alt);
+    text-align: center;
+}
+
+.wt-multipack__loading-text,
+.wt-multipack__error-body {
+    margin: 0;
+    color: var(--wtm-color-muted);
+}
+
+.wt-multipack__error-title {
+    margin: 0;
+    font-weight: 700;
+}
+
+.wt-multipack__spinner {
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--wtm-color-border);
+    border-top-color: var(--wtm-color-primary);
+    border-radius: 50%;
+    animation: wt-multipack-spin 0.8s linear infinite;
+}
+
+@keyframes wt-multipack-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.wt-multipack__status {
+    margin: 12px 0 0;
+    font-weight: 600;
+}
+
+.wt-multipack__status:empty {
+    display: none;
+}
+
+.wt-multipack__status.is-success {
+    color: var(--wtm-color-success);
+}
+
+.wt-multipack__status.is-error {
+    color: var(--wtm-color-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wt-multipack__spinner {
+        animation-duration: 2.5s;
+    }
+
+    .wt-multipack__button {
+        transition: none;
+    }
+}
+
+/* ==================================================================
+ * 9) RESPONZIVITA
+ * ================================================================== */
+
+/* Tablet – shrnutí se zalomí pod ceny */
+@media (max-width: 767px) {
+    .wt-multipack {
+        --wtm-gap: 16px;
+    }
+
+    .wt-multipack__summary {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+    }
+
+    /* Zrušíme explicitní umístění do sloupců – prvky jdou pod sebe. */
+    .wt-multipack__prices,
+    .wt-multipack__savings,
+    .wt-multipack__quantity,
+    .wt-multipack__summary .wt-multipack__button {
+        grid-column: 1;
+        grid-row: auto;
+    }
+
+    .wt-multipack__quantity {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .wt-multipack__summary .wt-multipack__button {
+        width: 100%;
+    }
+}
+
+/* Mobil – sloty pod sebou, karta v řádku vedle obrázku */
+@media (max-width: 575px) {
+    .wt-multipack__slots {
+        grid-template-columns: 1fr;
+    }
+
+    .wt-multipack__card-image {
+        height: 120px;
+    }
+
+    .wt-multipack__heading {
+        font-size: 1.3rem;
+    }
+
+    .wt-multipack__price-pack {
+        font-size: 1.25rem;
+    }
+}

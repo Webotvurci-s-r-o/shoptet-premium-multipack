@@ -1,0 +1,16 @@
+<!--
+  Multipack – vložka do PATIČKY stránky.
+
+  Kam: Shoptet administrace → Vzhled a obsah → Editor vzhledu → HTML kód → sekce BODY.
+  Kód se vloží před </body> na každé stránce e-shopu.
+
+  Předpoklad: soubor multipack.js je přes FTP nahraný do /user/documents/multipack/.
+
+  Atribut `defer` znamená, že se skript stáhne paralelně s parsováním stránky
+  a spustí se až před událostí DOMContentLoaded – neblokuje vykreslení a zároveň
+  má k dispozici hotový DOM i Shoptet dataLayer.
+
+  Číslo ve ?v= je ruční cache busting. Po každé změně JS ho zvyšte,
+  jinak prohlížeči zůstane stará verze v cache.
+-->
+<script src="/user/documents/multipack/multipack.js?v=1.0.0" defer></script>
