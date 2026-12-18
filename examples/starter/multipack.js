@@ -602,7 +602,7 @@
             categories.forEach((category) => {
                 category.products.forEach((product) => this.productsByCode.set(product.code, product));
             });
-            this.assignLabels();
+            this.assignLabels(categories);
 
             this.productCount = this.resolveProductCount(data.product_count, categories, listMode);
             this.slots = this.buildSlots(categories, listMode);
@@ -621,19 +621,23 @@
         /**
          * Varianty jednoho produktu mají v API stejný název. Aby je zákazník v roletce
          * rozlišil, doplníme k opakujícímu se názvu kód varianty – stejně to dělá
-         * backend v názvu sady, např. `Apple watch (74/MOD2)`.
+         * backend v názvu sady, např. `Kávový hrnek 300 ml (HRNEK-300-BIL)`.
+         * Stejný kód může být ve více kategoriích, proto popisek nastavujeme všem výskytům.
+         * @param {Array} categories
          */
-        assignLabels() {
+        assignLabels(categories) {
             const codesByName = new Map();
             this.productsByCode.forEach((product) => {
                 const codes = codesByName.get(product.name) || new Set();
                 codes.add(product.code);
                 codesByName.set(product.name, codes);
             });
-            this.productsByCode.forEach((product) => {
-                product.label = codesByName.get(product.name).size > 1
-                    ? `${product.name} (${product.code})`
-                    : product.name;
+            categories.forEach((category) => {
+                category.products.forEach((product) => {
+                    product.label = codesByName.get(product.name).size > 1
+                        ? `${product.name} (${product.code})`
+                        : product.name;
+                });
             });
         }
 
