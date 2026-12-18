@@ -38,7 +38,7 @@ Jedna konfigurace = jeden balíček, který si zákazník může sestavit. E-sho
 | Nastavení | Rozsah | Poznámka |
 |---|---|---|
 | Název | 3–100 znaků | Jen pro orientaci v administraci, zákazník ho nevidí. Musí být v rámci e-shopu unikátní. |
-| Počet slotů | **2–5** | Kolik produktů zákazník vybírá. Frontend ho dostane jako `product_count` a musí odeslat přesně tolik GUIDů. |
+| Počet slotů | **2–5** | Kolik produktů zákazník vybírá. Frontend ho dostane jako `product_count` a musí odeslat přesně tolik kódů variant. |
 | Sleva | **1–100 %** | Procentní sleva z celkové ceny balíčku. |
 | Režim seznamů | `same_lists` / `separate_lists` | Viz níže. |
 | Shortcode | generuje backend | `w-multipack-XXXXX`, 17 znaků. Obchodník ho nezadává a nemůže ho změnit. |
@@ -103,9 +103,10 @@ Z téhle kopie pochází vše, co frontend v listingu dostane:
 
 | Údaj | Poznámka |
 |---|---|
-| `guid`, `name`, `url` | GUID je stejný identifikátor, jaký Shoptet používá na detailu produktu — dá se podle něj párovat. |
+| `code` | Kód varianty. Jednoznačně identifikuje položku nabídky a posílá se zpět při zakládání sady. |
+| `guid`, `name`, `url` | GUID je stejný identifikátor, jaký Shoptet používá na detailu produktu — dá se podle něj párovat. Varianty jednoho produktu ho ale mají stejný, jako klíč položky proto slouží `code`. |
 | `image` | **Jen název souboru na CDN**, ne celá URL. Widget si ji skládá sám, viz [`./04-vlastni-frontend.md`](./04-vlastni-frontend.md). |
-| `stock` | Sklad první varianty. Chodí jako **řetězec** (např. `"12.000"`). |
+| `stock` | Sklad varianty `code`. Chodí jako **řetězec** (např. `"12.000"`). |
 | `rating`, `ratingCount` | Průměrné hodnocení a počet hodnocení. |
 | `default_category` | Výchozí kategorie produktu v katalogu (název, GUID, viditelnost). |
 | `price_<MĚNA>` | Cena pro každou měnu e-shopu zvlášť (`price_CZK`, `price_EUR`, …). Klíče jsou dynamické — nehardcodujte je. |
@@ -162,7 +163,7 @@ Změna kurzu v Shoptetu se tedy ve widgetu projeví nejpozději do 24 hodin.
 Když zákazník odešle výběr, backend spočítá cenu takto:
 
 ```
-součet základních cen prvních variant vybraných produktů (v základní měně e-shopu)
+součet základních cen vybraných variant (v základní měně e-shopu)
 − sleva konfigurace v %
 = cena sady, zaokrouhlená na 2 desetinná místa
 ```
@@ -189,23 +190,26 @@ zákazníkovi zobrazuje cena výslovně jako orientační.
 
 ## 4. Jak přesně vzniká sada?
 
-Když frontend odešle výběr (shortcode + seznam GUIDů), proběhne tohle:
+Když frontend odešle výběr (shortcode + seznam kódů variant), proběhne tohle:
 
 ### 1. Kontrola vstupů
 
-Ověří se, že shortcode odpovídá existující konfiguraci daného e-shopu, že počet GUIDů
-**přesně** odpovídá počtu slotů konfigurace a že každý GUID existuje v katalogu tohoto e-shopu.
-Duplicitní GUID je povolený — dvakrát vybraný stejný produkt se v sadě projeví množstvím 2.
+Ověří se, že shortcode odpovídá existující konfiguraci daného e-shopu, že počet kódů
+**přesně** odpovídá počtu slotů konfigurace a že každý kód patří do nabídky konfigurace —
+v režimu `separate_lists` navíc do sloupce, na jehož pozici v poli stojí.
+Dvakrát vybraný stejný produkt se v sadě projeví množstvím 2.
+
+Původní tvar požadavku s GUIDy produktů (`guids`) backend přijímá dál, ale z produktu
+s více variantami do sady vždy vezme první variantu.
 
 ### 2. Deduplikace
 
-Podle **kombinace GUIDů** se hledá, jestli už taková sada existuje. Pokud ano, backend
+Podle **kombinace kódů** se hledá, jestli už taková sada existuje. Pokud ano, backend
 **nic v Shoptetu nezakládá** a vrátí kód a cenu už existující sady (odpověď `200` místo `201`,
 tvar je shodný).
 
-Klíč je citlivý na pořadí: `[A, B, C]` a `[C, B, A]` jsou z pohledu deduplikace dvě různé
-kombinace a vzniknou z nich dvě sady se stejným obsahem i cenou. **Posílejte GUIDy
-v deterministickém pořadí** (například seřazené), ať se sady zbytečně nemnoží.
+Klíč skládá backend ze **seřazených** kódů, takže na pořadí nezáleží: `[A, B, C]`
+a `[C, B, A]` vrátí tutéž sadu. Frontend kódy neřadí a posílá je v pořadí slotů.
 
 ### 3. Výpočet ceny
 
@@ -306,7 +310,7 @@ tedy může zmizet už při nejbližším nočním běhu, ne až za týden.
 
 - **Kód sady je dočasný — necachujte ho.** Neukládejte ho do `localStorage` jako „uložený
   balíček", nepoužívejte ho ve sdílených odkazech ani v e-mailech typu „dokončete nákup".
-- Ukládejte si klidně **GUIDy vybraných produktů** a při návratu zákazníka zavolejte
+- Ukládejte si klidně **kódy vybraných variant** a při návratu zákazníka zavolejte
   `POST /product-set` znovu — deduplikace vrátí existující sadu, nebo se vytvoří nová.
 - Rozpis balíčku v košíku stavte primárně na datech z aktuální odpovědi.
 
@@ -379,11 +383,11 @@ u konfigurací s malým počtem produktů se vyplatí po zásazích do katalogu 
 ### … dva zákazníci sestaví stejný balíček
 
 Druhý dostane díky deduplikaci **tutéž sadu** — v Shoptetu nic nového nevzniká a odpověď
-je `200` místo `201`. Podmínkou je stejné pořadí GUIDů, proto to deterministické řazení.
+je `200` místo `201`, a to i když zákazníci vybrali produkty do slotů v jiném pořadí.
 
 ### … zákazník klikne na „do košíku" dvakrát rychle za sebou
 
-Při shodném pořadí GUIDů vrátí druhý požadavek tutéž sadu. Přesto ve widgetu tlačítko
+Druhý požadavek se stejnými kódy vrátí tutéž sadu. Přesto ve widgetu tlačítko
 po prvním kliknutí zablokujte — ušetříte zbytečné volání Shoptet API a vyhnete se
 situacím, kdy se výběr mezi kliknutími změní.
 
@@ -404,7 +408,9 @@ Ať je hranice jasná:
   Startovní implementaci k rozjezdu najdete v [`./04-vlastni-frontend.md`](./04-vlastni-frontend.md).
 - **Nekontroluje dostupnost ani viditelnost** produktů při zakládání sady.
 - **Nehlídá za vás skladbu balíčku.** Že zákazník vybírá jen z povolené nabídky a ve správném
-  slotu, je odpovědnost widgetu — posílejte výhradně GUIDy z odpovědi konfiguračního endpointu.
+  slotu, je odpovědnost widgetu — posílejte výhradně kódy z odpovědi konfiguračního endpointu.
+  Kód mimo nabídku nebo ze špatného sloupce backend odmítne s 422, ale zákazník na to v UI
+  nemá vůbec narazit.
 - **Neposílá webhooky ani notifikace** o vzniku či úklidu sady.
 - **Nedělá analytiku.** Měření (zobrazení konfigurátoru, výběr, add-to-cart) si zapojte
   vlastními prostředky e-shopu.

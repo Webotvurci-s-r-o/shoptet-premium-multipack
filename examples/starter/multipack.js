@@ -197,7 +197,8 @@
     /**
      * Produkt z `GET …/configuration-products/…`.
      * @typedef {Object} ApiProduct
-     * @property {string} guid            GUID produktu (36 znaků včetně pomlček) – posílá se zpět v POST
+     * @property {string} code            Kód varianty (max. 64 znaků) – posílá se zpět v POST jako `codes[]`
+     * @property {string} guid            GUID produktu – jen informativně, dvě varianty mají stejný GUID
      * @property {string} name            Název produktu
      * @property {string|null} url        URL detailu produktu na e-shopu
      * @property {string|null} image      POUZE název souboru na CDN, ne celá URL
@@ -233,8 +234,9 @@
     /**
      * Interní tvar produktu po normalizaci (to, s čím pracuje widget).
      * @typedef {Object} Product
-     * @property {string} guid
+     * @property {string} code       Kód varianty – identifikátor položky ve widgetu i v POST
      * @property {string} name
+     * @property {string} label      Název pro UI; u více variant téhož názvu doplněný o kód
      * @property {string} url
      * @property {string} image      Hotová URL obrázku
      * @property {number} price      Cena v aktivní měně (0 = neznámá)
@@ -361,10 +363,10 @@
             this.discount = config.fallbackDiscount;
             /** Sloty konfigurátoru. @type {Array<{label: string, categories: Array}>} */
             this.slots = [];
-            /** GUIDy vybrané v jednotlivých slotech (index = slot). @type {Array<string|null>} */
+            /** Kódy variant vybrané v jednotlivých slotech (index = slot). @type {Array<string|null>} */
             this.selection = [];
-            /** Rychlé dohledání produktu podle GUID. @type {Map<string, Product>} */
-            this.productsByGuid = new Map();
+            /** Rychlé dohledání produktu podle kódu varianty. @type {Map<string, Product>} */
+            this.productsByCode = new Map();
             /** Počet balíčků. @type {number} */
             this.quantity = 1;
             /**
@@ -594,10 +596,13 @@
                     return a.name.localeCompare(b.name, this.config.locale);
                 });
 
-            this.productsByGuid = new Map();
+            // Klíčem je kód varianty, ne GUID – varianty jednoho produktu mají stejný GUID
+            // a při klíčování podle GUID by splynuly do jedné položky.
+            this.productsByCode = new Map();
             categories.forEach((category) => {
-                category.products.forEach((product) => this.productsByGuid.set(product.guid, product));
+                category.products.forEach((product) => this.productsByCode.set(product.code, product));
             });
+            this.assignLabels(categories);
 
             this.productCount = this.resolveProductCount(data.product_count, categories, listMode);
             this.slots = this.buildSlots(categories, listMode);
@@ -610,6 +615,29 @@
                 productCount: this.productCount,
                 discount: this.discount,
                 slots: this.slots.length,
+            });
+        }
+
+        /**
+         * Varianty jednoho produktu mají v API stejný název. Aby je zákazník v roletce
+         * rozlišil, doplníme k opakujícímu se názvu kód varianty – stejně to dělá
+         * backend v názvu sady, např. `Kávový hrnek 300 ml (HRNEK-300-BIL)`.
+         * Stejný kód může být ve více kategoriích, proto popisek nastavujeme všem výskytům.
+         * @param {Array} categories
+         */
+        assignLabels(categories) {
+            const codesByName = new Map();
+            this.productsByCode.forEach((product) => {
+                const codes = codesByName.get(product.name) || new Set();
+                codes.add(product.code);
+                codesByName.set(product.name, codes);
+            });
+            categories.forEach((category) => {
+                category.products.forEach((product) => {
+                    product.label = codesByName.get(product.name).size > 1
+                        ? `${product.name} (${product.code})`
+                        : product.name;
+                });
             });
         }
 
@@ -641,7 +669,7 @@
          *  - `separate_lists`→ slot = jedno `column_number` a jeho pojmenované kategorie.
          *
          * Výsledek má vždy přesně `productCount` slotů – backend při odeslání vyžaduje
-         * přesně tolik GUIDů, kolik má konfigurace `product_count`.
+         * přesně tolik kódů, kolik má konfigurace `product_count`.
          * @param {Array} categories
          * @param {string} listMode
          * @returns {Array<{label: string, categories: Array}>}
@@ -690,15 +718,18 @@
          * @returns {Product|null}
          */
         normalizeProduct(raw) {
-            if (!raw || typeof raw.guid !== 'string' || raw.guid.length !== 36) return null;
+            if (!raw || typeof raw.code !== 'string' || raw.code === '') return null;
 
             const priceKey = 'price_' + this.context.currency;
             const fallbackKey = 'price_' + this.config.currency;
             const price = raw[priceKey] !== undefined ? raw[priceKey] : raw[fallbackKey];
 
+            const name = typeof raw.name === 'string' ? raw.name : '';
+
             return {
-                guid: raw.guid,
-                name: typeof raw.name === 'string' ? raw.name : '',
+                code: raw.code,
+                name: name,
+                label: name,
                 url: typeof raw.url === 'string' ? raw.url : '',
                 image: this.buildImageUrl(raw.image, raw.url),
                 // `getPriceByPriceListId()` vrací 0, když produkt v ceníku není.
@@ -814,8 +845,8 @@
                 const options = category.products.map((product) => {
                     const soldOut = product.stock <= 0;
                     const disabled = soldOut && this.config.disableSoldOut ? ' disabled' : '';
-                    const label = product.name + (soldOut ? this.texts.soldOutSuffix : '');
-                    return `<option value="${esc(product.guid)}"${disabled}>${esc(label)}</option>`;
+                    const label = product.label + (soldOut ? this.texts.soldOutSuffix : '');
+                    return `<option value="${esc(product.code)}"${disabled}>${esc(label)}</option>`;
                 }).join('');
 
                 return useGroups && category.name
@@ -830,8 +861,8 @@
          * @returns {string}
          */
         renderCard(index) {
-            const guid = this.selection[index];
-            const product = guid ? this.productsByGuid.get(guid) : null;
+            const code = this.selection[index];
+            const product = code ? this.productsByCode.get(code) : null;
 
             if (!product) {
                 return `
@@ -850,8 +881,8 @@
             return `
                 <div class="wt-multipack__card-inner">
                     <img class="wt-multipack__card-image" src="${esc(product.image)}"
-                         alt="${esc(product.name)}" loading="lazy">
-                    <p class="wt-multipack__card-name">${esc(product.name)}</p>
+                         alt="${esc(product.label)}" loading="lazy">
+                    <p class="wt-multipack__card-name">${esc(product.label)}</p>
                     <div class="wt-multipack__card-meta">
                         ${this.renderRating(product)}
                         <span class="wt-multipack__stock${product.stock <= 0 ? ' is-out' : ''}">${esc(this.formatAvailability(product.stock))}</span>
@@ -930,8 +961,8 @@
         /* ---------------- interakce ---------------- */
 
         /** Uloží výběr ve slotu a překreslí jen jeho kartu. */
-        selectProduct(index, guid) {
-            this.selection[index] = guid && this.productsByGuid.has(guid) ? guid : null;
+        selectProduct(index, code) {
+            this.selection[index] = code && this.productsByCode.has(code) ? code : null;
             // Jiné složení = jiná sada, dříve potvrzená cena už neplatí.
             this.finalPackPrice = null;
 
@@ -960,7 +991,7 @@
          */
         updateSummary() {
             const selected = this.selection
-                .map((guid) => (guid ? this.productsByGuid.get(guid) : null))
+                .map((code) => (code ? this.productsByCode.get(code) : null))
                 .filter(Boolean);
 
             const complete = selected.length === this.slots.length;
@@ -1000,8 +1031,8 @@
         submit() {
             if (this.submitting) return Promise.resolve();
 
-            const guids = this.selection.filter(Boolean);
-            if (guids.length !== this.slots.length) {
+            const codes = this.selection.filter(Boolean);
+            if (codes.length !== this.slots.length) {
                 this.setStatus(this.texts.selectAll(this.slots.length), 'error');
                 return Promise.resolve();
             }
@@ -1018,11 +1049,12 @@
             const base = String(this.config.baseUrl).replace(/\/+$/, '');
             const url = `${base}/eshop-endpoints/${encodeURIComponent(this.context.projectId)}/multipack/product-set`;
 
-            // GUIDy řadíme, aby stejná kombinace vždy dala stejný deduplikační klíč
-            // na backendu a nevznikaly duplicitní sady. Složení sady tím neovlivníme.
+            // Kódy posíláme v pořadí slotů a NEŘADÍME je: v režimu `separate_lists`
+            // musí kód na pozici N patřit do sloupce N+1. Deduplikační klíč si backend
+            // skládá sám ze seřazených kódů, stejná kombinace tak vždy vrátí tutéž sadu.
             const payload = {
                 shortcode: this.shortcode,
-                guids: guids.slice().sort(),
+                codes: codes,
             };
             this.log('POST', url, payload);
 

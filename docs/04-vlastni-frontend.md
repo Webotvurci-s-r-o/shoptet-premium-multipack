@@ -57,7 +57,7 @@ Odpověď vám dá `product_count`, `discount`, `list_mode` a `categories[]` s p
 
 ### 2. Nechte zákazníka vybrat přesně `product_count` produktů
 
-`product_count` je 2–5 a je **závazný**: POST s jiným počtem GUIDů vrátí 422.
+`product_count` je 2–5 a je **závazný**: POST s jiným počtem kódů vrátí 422.
 
 Jak se plní sloty, určuje `list_mode`:
 
@@ -96,18 +96,20 @@ Pro „Kávový balíček" v režimu `separate_lists` vypadají sloty takto:
 **Neodvozujte počet slotů z `column_number`.** Autoritativní je `product_count`. Referenční
 implementace tuhle chybu dělá a při `product_count: 4` se `same_lists` jí vyrobí jen 3 sloty.
 
-### 3. Před odesláním seřaďte GUIDy
+### 3. Identifikujte položky kódem varianty a posílejte je v pořadí slotů
 
-Backend deduplikuje už vytvořené sady podle spojených GUIDů — a ten klíč je **citlivý na pořadí**.
-`[A, B, C]` a `[C, B, A]` jsou pro něj dvě různé sady, takže v e-shopu vzniknou dva produkty
-se stejným obsahem i cenou.
+Identifikátor položky je **`code`** (kód varianty), ne `guid`. Varianty jednoho produktu mají
+stejný `guid` i `name` — widget klíčovaný podle GUIDu je sloučí do jedné položky a sada se
+pak založí z první varianty produktu (viz [03, §5.7](./03-api-reference.md#57-varianty-téhož-produktu-klíčujte-podle-code-ne-podle-guid)).
+Protože se varianty jmenují stejně, rozlište je v UI — například kódem v závorce.
 
 ```js
-const guids = selection.map((p) => p.guid).slice().sort();
+const codes = selection.map((p) => p.code); // v pořadí slotů, NEŘADIT
 ```
 
-Deterministické pořadí (lexikograficky) je nejjednodušší. Nezapomeňte na `.slice()` — `sort()`
-mutuje pole in-place a rozhodí vám pořadí slotů v UI.
+Kódy **neřaďte**. Deduplikační klíč si backend skládá sám ze seřazených kódů, takže stejná
+kombinace v jiném pořadí vrátí tutéž sadu. V režimu `separate_lists` navíc kód na pozici *N*
+musí patřit do sloupce *N + 1* — seřazené kódy by backend odmítl s 422.
 
 Duplicity jsou povolené: v režimu `same_lists` může zákazník vybrat 3× stejný produkt a backend
 z toho udělá sadu s `amount: 3`. Pokud to obchodně nechcete, blokujte to ve svém UI.
@@ -121,7 +123,7 @@ const res = await fetch(
     method: 'POST',
     credentials: 'omit',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ shortcode: 'w-multipack-ABC12', guids }),
+    body: JSON.stringify({ shortcode: 'w-multipack-ABC12', codes }),
   }
 );
 ```
@@ -129,11 +131,7 @@ const res = await fetch(
 ```json
 {
   "shortcode": "w-multipack-ABC12",
-  "guids": [
-    "a1b2c3d4-0001-4000-9000-000000000001",
-    "a1b2c3d4-0002-4000-9000-000000000002",
-    "a1b2c3d4-0003-4000-9000-000000000003"
-  ]
+  "codes": ["KAVA-BR-250", "KAVA-ET-250", "KAVA-KO-250"]
 }
 ```
 
@@ -155,7 +153,7 @@ Vytvoření sady je **synchronní operace, která na pozadí volá Shoptet API t
 s latencí stovek milisekund až jednotek sekund. Loading stav a ochrana proti dvojímu odeslání
 nejsou volitelné (§6.5).
 
-Chybové stavy stručně: `422` = validace (objekt s error bagem), `404` = neplatný shortcode
+Chybové stavy stručně: `422` = validace (objekt s error bagem, klíče `codes` / `codes.N` / `shortcode`), `404` = neplatný shortcode
 **nebo** chyba serveru (holý JSON string, rozliší je jen text). Detaily v
 [03-api-reference.md](./03-api-reference.md).
 
@@ -165,7 +163,7 @@ Chybové stavy stručně: `422` = validace (objekt s error bagem), `404` = nepla
 shoptet.cartShared.addToCart({ productCode: data.code, amount: quantity });
 ```
 
-Ne GUIDy vybraných produktů, ne jejich kódy, ne vlastní `fetch` na cart endpoint. Nativní funkce
+Ne kódy vybraných variant, ne jejich GUIDy, ne vlastní `fetch` na cart endpoint. Nativní funkce
 řeší CSRF token, přepočet košíku a UI feedback šablony — zdůvodnění je v
 [02, §6](./02-integrace-do-shoptetu.md#6-vložení-do-košíku).
 
@@ -176,8 +174,8 @@ přepište zobrazenou cenu hodnotou `price`.
 
 Proč se čísla můžou rozejít:
 
-- listing vrací **nejnižší cenu napříč variantami** (včetně akčních), sada se počítá z ceny
-  **první varianty**,
+- listing vrací cenu varianty **včetně akčních cen**, sada se počítá ze **základní ceny**
+  variant (viz [03, §5.2](./03-api-reference.md#52-cenu-sady-počítá-výhradně-backend)),
 - `priceListId` ovlivňuje ceny v listingu, ale **do výpočtu ceny sady nevstupuje** — B2B zákazník
   vidí v nabídce ceníkové ceny, ale sada se vytvoří za běžné,
 - cena sady je vždy v **základní měně e-shopu**, listing je přepočtený kurzem.
@@ -207,11 +205,11 @@ v `localStorage`, v sdíleném odkazu, v „uložených konfiguracích" nebo v e
 **nejdéle do nejbližší půlnoci** a pak odkazuje na neexistující produkt.
 
 Pro opakovaný nákup **zavolejte POST znovu** — nový `code` si vyžádejte při každém vložení
-do košíku, tedy i po změně výběru a po návratu zákazníka na stránku. Když je pořadí GUIDů stejné (a vy ho řadíte — bod 3 v §2),
+do košíku, tedy i po změně výběru a po návratu zákazníka na stránku. Pro stejnou kombinaci kódů
 backend vrátí existující sadu, nebo vytvoří novou. Levné to není, ale je to jediná správná cesta.
 
 Cachovat můžete: **odpověď GET endpointu** (v paměti stránky nebo krátce v `sessionStorage`),
-výběr zákazníka jako seznam GUIDů, cokoli vlastního. Jen ne `code`.
+výběr zákazníka jako seznam kódů variant, cokoli vlastního. Jen ne `code` sady.
 
 ### 3.2 Posílat literál `null` jako `priceListId`
 
@@ -252,12 +250,12 @@ Nejčastější díra: `innerHTML` s template literalem.
 
 ```js
 // ŠPATNĚ
-el.innerHTML = `<option value="${p.guid}">${p.name}</option>`;
+el.innerHTML = `<option value="${p.code}">${p.name}</option>`;
 // produkt pojmenovaný  Káva "Brazílie" <b>PREMIUM</b>  rozbije markup nebo vloží cizí HTML
 
 // SPRÁVNĚ – textContent, když jde jen o text
 const opt = document.createElement('option');
-opt.value = p.guid;
+opt.value = p.code;
 opt.textContent = p.name;
 
 // SPRÁVNĚ – escape helper, když opravdu skládáte HTML
@@ -395,7 +393,7 @@ Nedržte výběr v `<select>`ech a cenu v `textContent`. Držte jeden objekt a z
 ```js
 const state = {
   config: null,                  // odpověď GET endpointu
-  selection: [null, null, null], // GUIDy podle slotů
+  selection: [null, null, null], // kódy variant podle slotů
   quantity: 1,
   status: 'loading',             // loading | ready | submitting | error
   error: null,
@@ -423,7 +421,7 @@ root.addEventListener('click', (e) => {
   if (pick) {
     const slot = Number(pick.dataset.slot);
     const next = state.selection.slice();
-    next[slot - 1] = pick.dataset.pick;      // guid
+    next[slot - 1] = pick.dataset.pick;      // code varianty
     return setState({ selection: next, setPrice: null });
   }
 
@@ -448,7 +446,7 @@ function estimate() {
 
 async function submit() {
   setState({ status: 'submitting', error: null });
-  const data = await createSet(guidsSorted());
+  const data = await createSet(state.selection); // kódy v pořadí slotů, neřadit
   setState({ status: 'ready', setPrice: data.price });   // ← závazná cena přepíše odhad
   shoptet.cartShared.addToCart({ productCode: data.code, amount: state.quantity });
 }
@@ -479,14 +477,14 @@ Zásadní. Každý POST může založit reálný produkt v e-shopu klienta.
 ```js
 let inFlight = null;
 
-async function createSet(guids) {
+async function createSet(codes) {
   if (inFlight) return inFlight;         // druhý klik dostane tentýž slib
 
   inFlight = fetch(URL_PRODUCT_SET, {
     method: 'POST',
     credentials: 'omit',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ shortcode: SHORTCODE, guids }),
+    body: JSON.stringify({ shortcode: SHORTCODE, codes }),
   })
     .then(async (res) => {
       if (!res.ok) throw new Error('multipack:' + res.status);

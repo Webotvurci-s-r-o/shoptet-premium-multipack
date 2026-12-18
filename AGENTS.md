@@ -28,11 +28,12 @@ Tohle je zkrácená verze. Podrobné odůvodnění každého pravidla, mapa doku
 - **Počet slotů ber z `product_count`** (2–5), nikdy z počtu `column_number` ani natvrdo.
 - **Respektuj `list_mode`**: `same_lists` = společná nabídka do všech slotů;
   `separate_lists` = do slotu N jen kategorie s `column_number === N`.
-- **GUIDy seřaď před POSTem** (`[...guids].sort()`) — deduplikace na backendu je citlivá
-  na pořadí a jinak vznikají duplicitní produkty v katalogu klienta.
+- **Položky klíčuj podle `code` (kód varianty), ne podle `guid`**, a do POSTu posílej `codes`
+  v pořadí slotů, **neřazené**. Varianty jednoho produktu mají stejný `guid`; deduplikaci
+  řeší backend sám a v `separate_lists` musí kód na pozici N patřit do sloupce N + 1.
 - **Závazná cena je `price` z odpovědi POSTu.** Lokální výpočet je jen náhled.
-- **`code` sady neukládej ani necachuj** — platí nejdéle do nejbližší půlnoci. Ukládej GUIDy
-  a volej POST znovu.
+- **`code` sady neukládej ani necachuj** — platí nejdéle do nejbližší půlnoci. Ukládej kódy
+  variant výběru a volej POST znovu.
 - **Nikdy literál `null` v URL jako `priceListId`** — když ceník není celé číslo, segment
   vynech (jinak HTTP 500).
 - **Escapuj všechna data z API před vložením do DOM** (`textContent` nebo escape helper).
