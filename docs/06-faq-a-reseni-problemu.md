@@ -105,12 +105,13 @@ nemusí projevit.
 
 ### 5. POST vrací 422
 
-**Příčina:** počet GUIDů neodpovídá `product_count` (musí být **přesně** tolik), shortcode
-nemá 17 znaků, nebo některý GUID nemá 36 znaků.
+**Příčina:** počet kódů v `codes` neodpovídá `product_count` (musí být **přesně** tolik),
+některý kód nepatří do konfigurace, v `separate_lists` je kód ve špatném slotu (typicky
+proto, že je widget seřadil), nebo shortcode nemá 17 znaků.
 
 **Řešení:** odesílejte až po kompletním výběru a tlačítko do té doby držte `disabled`.
-Tělo 422 je **objekt** s klíči `guids` / `shortcode`; hlášky jsou anglicky a nejsou součástí
-kontraktu — podle klíče zobrazte vlastní českou hlášku.
+Tělo 422 je **objekt** s klíči `codes`, `codes.N` (N = index slotu od nuly) nebo `shortcode`;
+znění hlášek není součástí kontraktu — podle klíče zobrazte vlastní hlášku.
 
 **Detail:** [03, §4.3](./03-api-reference.md#43-tvar-chyby-422)
 
@@ -119,8 +120,8 @@ kontraktu — podle klíče zobrazte vlastní českou hlášku.
 ### 6. POST vrací 404
 
 **Příčina:** dvě různé věci se stejným status kódem. `"Configuration not found."` =
-neplatný shortcode. `"Create product-set failed."` = chyba na straně serveru (neznámý GUID,
-nedostupné Shoptet API, nedokončená instalace doplňku). Rozliší je **jen text v těle**.
+neplatný shortcode. `"Create product-set failed."` = chyba na straně serveru (nedostupné
+Shoptet API, nedokončená instalace doplňku). Rozliší je **jen text v těle**.
 
 **Řešení:** ve widgetu mějte obecný fallback („Sadu se teď nepodařilo vytvořit, zkuste to
 prosím znovu"), výběr zákazníka zachovejte a tlačítko vraťte do klikatelného stavu. Text
@@ -134,8 +135,8 @@ vidíte na čerstvě nainstalovaném e-shopu, ozvěte se nám.
 ### 7. Cena v košíku je jiná než ve widgetu
 
 **Příčina:** widget zobrazuje vlastní orientační výpočet z listingových cen, ale závazná je
-cena, kterou spočítal backend. Listing vrací nejnižší cenu napříč variantami včetně akčních,
-sada se počítá z ceny první varianty v základní měně.
+cena, kterou spočítal backend. Listing vrací cenu varianty včetně akčních cen, sada se počítá
+ze základní ceny variant v základní měně.
 
 **Řešení:** po úspěšném POSTu přepište zobrazenou cenu hodnotou `price` z odpovědi. Během
 výběru cenu označte jako orientační. Produkty v akci do balíčku raději nedávejte, nebo si to
@@ -197,7 +198,7 @@ nechte beze změny a počítejte s tím, že `image` může být `null` → plac
 objednávka — bez ohledu na stáří. Kód sady tedy platí **nejdéle do nejbližší půlnoci**.
 
 **Řešení:** `code` nikdy neukládejte do `localStorage`, do sdílených odkazů ani do e-mailů.
-Ukládejte si **GUIDy** vybraných produktů a při návratu zákazníka zavolejte POST znovu —
+Ukládejte si **kódy variant** vybraných produktů a při návratu zákazníka zavolejte POST znovu —
 deduplikace vrátí existující sadu, nebo se založí nová.
 
 **Detail:** [03, §5.3](./03-api-reference.md#53-code-sady-je-dočasný) ·
@@ -208,14 +209,14 @@ deduplikace vrátí existující sadu, nebo se založí nová.
 ### 12. Dvojklik založí dvě sady
 
 **Příčina:** chybí ochrana proti dvojímu odeslání. Když se navíc mezi kliknutími změní
-pořadí GUIDů, backend to vyhodnotí jako jinou kombinaci a založí v katalogu druhý produkt.
+výběr, backend to vyhodnotí jako jinou kombinaci a založí v katalogu druhý produkt.
 
 **Řešení:** single-flight guard (druhý klik dostane tentýž `Promise`) **plus** `disabled`
 na tlačítku a viditelný spinner — samotné `disabled` nestačí, mezi kliknutím a nastavením
-atributu je několik milisekund. A GUIDy vždy řaďte.
+atributu je několik milisekund.
 
 **Detail:** [04, §6.5](./04-vlastni-frontend.md#65-single-flight-guard-proti-dvojímu-odeslání) ·
-[03, §3.2](./03-api-reference.md#32-seřaďte-guids-před-odesláním)
+[03, §3.2](./03-api-reference.md#32-posílejte-codes-v-pořadí-slotů--neřaďte-je)
 
 ---
 

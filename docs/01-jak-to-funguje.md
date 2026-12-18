@@ -125,7 +125,7 @@ sequenceDiagram
     Note over FE: Výběr běží čistě v prohlížeči,<br/>žádné requesty na backend
 
     Z->>FE: Klik „Vložit do košíku"
-    FE->>BE: POST /eshop-endpoints/123456/multipack/product-set<br/>tělo: shortcode + guids vybraných produktů
+    FE->>BE: POST /eshop-endpoints/123456/multipack/product-set<br/>tělo: shortcode + codes vybraných variant
 
     alt Sadu pro tuhle kombinaci už někdo sestavil
         BE-->>FE: 200 — code: WT-SET-00042, price: 779.45
@@ -151,9 +151,10 @@ Poznámky k diagramu:
 - **`POST` je synchronní** a stojí backend tři sériová volání Shoptet API. Počítejte s latencí
   ve stovkách milisekund až jednotkách sekund. Ve widgetu je proto nutný loading stav
   a pojistka proti dvojímu odeslání.
-- **Deduplikace** funguje podle **kombinace GUIDů**. Posílejte GUIDy v deterministickém pořadí
-  (např. seřazené), jinak stejná trojice v jiném pořadí založí v Shoptetu druhou sadu
-  se stejným obsahem.
+- **Položky se identifikují kódem varianty** (`code`), ne GUIDem produktu — varianty jednoho
+  produktu mají stejný GUID. Kódy se posílají v pořadí slotů.
+- **Deduplikace** funguje podle **kombinace kódů** bez ohledu na pořadí — stejná trojice
+  v jiném pořadí vrátí tutéž sadu.
 
 ---
 
@@ -188,7 +189,7 @@ Poznámky k diagramu:
   (jeden společný seznam vs. N sloupců podle `column_number`).
 - **Orientační přepočet ceny** při každé změně výběru — čistě zobrazovací.
 - **Validaci výběru** — dokud není obsazený každý slot, tlačítko do košíku je neaktivní.
-  Počet odeslaných GUIDů musí přesně odpovídat počtu slotů, jinak API vrátí 422.
+  Počet odeslaných kódů musí přesně odpovídat počtu slotů, jinak API vrátí 422.
 - **Odeslání výběru** na druhý endpoint a zpracování odpovědi (loading, chyby, zákaz double-submitu).
 - **Vložení do košíku** nativní funkcí Shoptetu podle vráceného kódu sady.
 - Volitelně **rozpad sady v košíku** — v košíku je balíček jedna položka s generickým názvem;
@@ -256,7 +257,7 @@ Co z toho plyne pro váš kód:
   může zmizet už při nejbližším nočním běhu.
 - **Kód sady proto necachujte.** Neukládejte ho do `localStorage` jako „uložený balíček",
   nepoužívejte ho ve sdílených odkazech, nepředvyplňujte z něj košík při další návštěvě.
-  Klidně si ukládejte, **co** si zákazník vybral (GUIDy) — a když se vrátí, zavolejte
+  Klidně si ukládejte, **co** si zákazník vybral (kódy variant) — a když se vrátí, zavolejte
   `POST /product-set` znovu. Deduplikace vrátí existující sadu, nebo se založí nová.
 - **Rozpis sady v košíku** stavte primárně na datech z odpovědi (`products`), ne na tom,
   co jste si uložili minule.

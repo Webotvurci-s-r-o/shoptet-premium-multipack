@@ -140,7 +140,7 @@ DOMContentLoaded
 
 klik na „Vložit balíček do košíku"
    └─ submit()
-        ├─ POST …/product-set   { shortcode, guids: [seřazené GUIDy] }
+        ├─ POST …/product-set   { shortcode, codes: [kódy variant v pořadí slotů] }
         └─ shoptet.cartShared.addToCart({ productCode: code, amount: quantity })
 ```
 
@@ -152,9 +152,10 @@ Pár rozhodnutí, která stojí za vysvětlení:
   Shoptetu).
 - **`priceListId` se do URL dává jen když existuje.** Literál `null` v cestě vrací HTTP 500;
   bez posledního segmentu endpoint normálně odpoví běžnými cenami.
-- **GUIDy se před odesláním řadí.** Backend deduplikuje sady podle pořadí GUIDů, takže
-  stabilní pořadí zabrání vytváření duplicitních produktů v Shoptetu. Složení sady to
-  neovlivní.
+- **Položky se klíčují kódem varianty (`code`), ne GUIDem.** Varianty jednoho produktu mají
+  stejný GUID i název; widget je rozliší kódem a u stejných názvů ho připíše do závorky.
+- **Kódy se posílají v pořadí slotů, neřazené.** Deduplikaci řeší backend sám a v režimu
+  `separate_lists` musí kód na pozici N patřit do sloupce N + 1.
 - **Stav je v instanci, ne v DOM.** Po výběru se překresluje jen karta příslušného slotu,
   posluchače jsou delegované na kořeni widgetu.
 
@@ -168,6 +169,7 @@ Příklad dat, se kterými widget pracuje (konfigurace pro tři sloty s kávou):
   "categories": [
     { "name": "Jednodruhová káva", "column_number": null, "products": [
       { "guid": "a1b2c3d4-0001-4000-9000-000000000001",
+        "code": "KAVA-BR-250",
         "name": "Zrnková káva Brazílie 250 g",
         "url": "https://www.example.cz/zrnkova-kava-brazilie-250-g/",
         "image": "1021-1_zrnkova-kava-brazilie-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d2e&sg=1a2b3c4d",

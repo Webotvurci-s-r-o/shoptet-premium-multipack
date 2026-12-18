@@ -61,16 +61,19 @@ projeví až na e-shopu klienta, ne při vývoji.
 
 1. **Počet slotů ber výhradně z `product_count`** (2–5) z odpovědi GET endpointu.
    *Proč:* v režimu `same_lists` mají všechny kategorie `column_number: null`, takže
-   z nich počet slotů nezjistíš — a POST s jiným počtem GUIDů vrátí 422.
+   z nich počet slotů nezjistíš — a POST s jiným počtem kódů vrátí 422.
 
 2. **Respektuj `list_mode`.** `same_lists` = všechny sloty sdílejí kompletní nabídku;
    `separate_lists` = do slotu *N* patří jen kategorie s `column_number === N`.
    *Proč:* v `separate_lists` je rozdělení nabídky obchodní záměr obchodníka — zobrazit
    všude všechno znamená prodat balíček v jiném složení, než měl obchodník v plánu.
 
-3. **GUIDy seřaď (deterministicky, typicky `.slice().sort()`) před odesláním POSTu.**
-   *Proč:* backend deduplikuje sady podle spojených GUIDů **v pořadí, v jakém dorazily** —
-   `[A,B,C]` a `[C,B,A]` mu založí v katalogu klienta dva různé produkty se stejným obsahem.
+3. **Položky identifikuj kódem varianty `code` a do POSTu posílej `codes` v pořadí slotů —
+   neřaď je.** `guid` produktu jako klíč nepoužívej a `guids` neposílej.
+   *Proč:* varianty jednoho produktu mají stejný `guid` — widget klíčovaný podle GUIDu je
+   sloučí do jedné položky a sada se přes `guids` založí vždy z první varianty. Deduplikační
+   klíč si backend skládá sám ze seřazených kódů, a v `separate_lists` musí kód na pozici *N*
+   patřit do sloupce *N + 1*, takže řazení na frontendu by vedlo na 422.
 
 4. **Závazná cena je `price` z odpovědi POSTu.** Cokoli spočítáš na frontendu je náhled;
    po úspěšném POSTu zobrazenou cenu přepiš (výjimka u cizích měn viz
@@ -79,7 +82,7 @@ projeví až na e-shopu klienta, ne při vývoji.
    měnový přepočet), takže se čísla můžou legitimně rozejít.
 
 5. **`code` sady neukládej a necachuj** — ani do `localStorage`, ani do sdílených odkazů,
-   ani do e-mailů. Ukládej si maximálně **GUIDy** výběru a POST zavolej znovu.
+   ani do e-mailů. Ukládej si maximálně **kódy variant** výběru a POST zavolej znovu.
    *Proč:* sady bez objednávky maže noční úklid, takže `code` platí **nejdéle do nejbližší
    půlnoci** a pak ukazuje na neexistující produkt.
 
@@ -175,7 +178,7 @@ Pravidla pro agenta:
 ## 6. Konvence repozitáře
 
 - **Čeština** v dokumentaci, komentářích i UI textech. Anglicky zůstávají jen technické
-  identifikátory (`product_count`, `same_lists`, `guids`) a soubor `LICENSE`.
+  identifikátory (`product_count`, `same_lists`, `codes`) a soubor `LICENSE`.
 - **Vanilla JS bez build stepu** ve starteru. Žádné závislosti, žádný bundler, žádný
   `package.json`, žádný transpiler — soubory se nahrávají na FTP tak, jak jsou.
   Klient si samozřejmě může postavit vlastní widget v čemkoli, ale **ukázka v tomhle repu

@@ -71,7 +71,8 @@ const res = await fetch(
     method: "POST",
     credentials: "omit",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ shortcode: "w-multipack-ABC12", guids: vybraneGuidy.slice().sort() }),
+    // kódy variant (product.code) v pořadí slotů, neřadit
+    body: JSON.stringify({ shortcode: "w-multipack-ABC12", codes: vybraneKody }),
   }
 );
 if (!res.ok) throw new Error(`Sadu se nepodařilo založit (HTTP ${res.status})`);

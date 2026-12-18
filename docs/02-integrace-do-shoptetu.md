@@ -400,7 +400,7 @@ Všechno kontrolujte v DevTools na **testovací konfiguraci**, ne na ostré.
 **Přidání do košíku (TESTOVACÍ konfigurace!)**
 
 - [ ] Klik → Network: `OPTIONS` (preflight) + `POST …/product-set` → 200 nebo 201.
-- [ ] Request body obsahuje `shortcode` bez hranatých závorek a `guids` v **seřazeném** pořadí.
+- [ ] Request body obsahuje `shortcode` bez hranatých závorek a `codes` (kódy variant) v **pořadí slotů**, neseřazené.
 - [ ] Odpověď obsahuje `code`, `price`, `products[]`.
 - [ ] Zobrazená závazná cena = `price` z odpovědi (ne váš lokální výpočet).
 - [ ] Košík v hlavičce se aktualizoval, položka je v košíku, cena sedí.
@@ -479,10 +479,11 @@ neoptimalizujte to na úkor čitelnosti kódu.
 
 - **`shoptet.cartShared` není definovaný** — váš skript běží dřív než šablonové skripty Shoptetu.
   Zkontrolujte `defer` a to, že jste v patičce, ne v hlavičce.
-- **POST vrací 422** — počet GUIDů neodpovídá `product_count` (musí být **přesně** tolik),
-  nebo shortcode nemá požadovanou délku 17 znaků (`w-multipack-` + 5 znaků).
+- **POST vrací 422** — počet kódů neodpovídá `product_count` (musí být **přesně** tolik),
+  některý kód nepatří do konfigurace (v `separate_lists` do svého sloupce), nebo shortcode
+  nemá požadovanou délku 17 znaků (`w-multipack-` + 5 znaků).
 - **POST vrací 404 s tělem `"Create product-set failed."`** — to **není** neplatný shortcode,
-  ale serverová chyba (neznámý GUID, výpadek Shoptet API, nedokončená instalace doplňku).
+  ale serverová chyba (výpadek Shoptet API, nedokončená instalace doplňku).
   Odlišíte ji od `"Configuration not found."` jen podle textu v těle. Ozvěte se nám.
 - **Sada se přidá, ale košík se neaktualizuje** — nevoláte `shoptet.cartShared.addToCart()`,
   ale vlastní request. Viz §6.
