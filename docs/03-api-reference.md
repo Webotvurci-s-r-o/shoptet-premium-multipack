@@ -189,15 +189,16 @@ Pořadí prvků v `categories` **není garantované** — viz §5.1.
 
 | Pole | Typ | Popis |
 |---|---|---|
-| `guid` | string(36) | Shoptet GUID produktu, s pomlčkami. **Tato hodnota se posílá do `POST /product-set`.** |
+| `code` | string (max. 64 znaků) | Kód varianty produktu v e-shopu. **Jednoznačný identifikátor položky — tato hodnota se posílá do `POST /product-set` v poli `codes`.** |
+| `guid` | string(36) | Shoptet GUID produktu, s pomlčkami. **Není jednoznačný** — varianty téhož produktu mají stejný `guid` a liší se jen `code` (viz §5.7). |
 | `name` | string | Název produktu. |
 | `url` | string \| null | Absolutní URL detailu produktu na e-shopu. |
 | `image` | string \| null | **Pouze název souboru včetně query stringu**, ne URL. Sestavení viz §2.4. |
-| `stock` | **string** | Skladová zásoba, např. `"42.000"`. Pozor — je to řetězec s desetinnou částí, ne číslo. |
+| `stock` | **string** | Skladová zásoba varianty `code`, např. `"42.000"`. Pozor — je to řetězec s desetinnou částí, ne číslo. |
 | `rating` | float | Průměrné hodnocení 0–5. `0` znamená „nehodnoceno" (současně s `ratingCount: 0`). |
 | `ratingCount` | int | Počet hodnocení. |
 | `default_category` | object | Výchozí kategorie produktu v e-shopu — `{ guid, name, visible }`. Jednotlivá pole mohou být `null`. |
-| `price_{CODE}` | float | Cena produktu. **Dynamický klíč** — jeden pro každou měnu e-shopu (`price_CZK`, `price_EUR`, …). |
+| `price_{CODE}` | float | Cena varianty `code`. **Dynamický klíč** — jeden pro každou měnu e-shopu (`price_CZK`, `price_EUR`, …). |
 
 Ke klíčům `price_{CODE}`:
 
@@ -269,6 +270,7 @@ nabídky, sleva 15 %.
         "products": [
           {
             "guid": "a1b2c3d4-0001-4000-9000-000000000001",
+            "code": "KAVA-BR-250",
             "name": "Zrnková káva Brazílie 250 g",
             "url": "https://www.example.cz/zrnkova-kava-brazilie-250-g/",
             "image": "1021-1_zrnkova-kava-brazilie-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d2e&sg=1a2b3c4d",
@@ -285,6 +287,7 @@ nabídky, sleva 15 %.
           },
           {
             "guid": "a1b2c3d4-0002-4000-9000-000000000002",
+            "code": "KAVA-ET-250",
             "name": "Zrnková káva Etiopie 250 g",
             "url": "https://www.example.cz/zrnkova-kava-etiopie-250-g/",
             "image": "1022-1_zrnkova-kava-etiopie-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d2f&sg=1a2b3c4d",
@@ -301,6 +304,7 @@ nabídky, sleva 15 %.
           },
           {
             "guid": "a1b2c3d4-0003-4000-9000-000000000003",
+            "code": "KAVA-KO-250",
             "name": "Zrnková káva Kolumbie 250 g",
             "url": "https://www.example.cz/zrnkova-kava-kolumbie-250-g/",
             "image": "1023-1_zrnkova-kava-kolumbie-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d30&sg=1a2b3c4d",
@@ -317,6 +321,7 @@ nabídky, sleva 15 %.
           },
           {
             "guid": "a1b2c3d4-0006-4000-9000-000000000006",
+            "code": "KAVA-GU-250",
             "name": "Zrnková káva Guatemala 250 g",
             "url": "https://www.example.cz/zrnkova-kava-guatemala-250-g/",
             "image": "1026-1_zrnkova-kava-guatemala-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d33&sg=1a2b3c4d",
@@ -339,6 +344,7 @@ nabídky, sleva 15 %.
         "products": [
           {
             "guid": "a1b2c3d4-0004-4000-9000-000000000004",
+            "code": "SMES-ESP-250",
             "name": "Espresso směs 250 g",
             "url": "https://www.example.cz/espresso-smes-250-g/",
             "image": "1024-1_espresso-smes-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d31&sg=1a2b3c4d",
@@ -355,6 +361,7 @@ nabídky, sleva 15 %.
           },
           {
             "guid": "a1b2c3d4-0005-4000-9000-000000000005",
+            "code": "KAVA-BEZ-250",
             "name": "Bezkofeinová 250 g",
             "url": "https://www.example.cz/bezkofeinova-250-g/",
             "image": "1025-1_bezkofeinova-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d32&sg=1a2b3c4d",
@@ -394,6 +401,7 @@ Produkty jsou pro přehlednost zkrácené — tvar polí je identický s §2.6.
         "products": [
           {
             "guid": "a1b2c3d4-0001-4000-9000-000000000001",
+            "code": "KAVA-BR-250",
             "name": "Zrnková káva Brazílie 250 g",
             "url": "https://www.example.cz/zrnkova-kava-brazilie-250-g/",
             "image": "1021-1_zrnkova-kava-brazilie-250-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d2e&sg=1a2b3c4d",
@@ -416,6 +424,7 @@ Produkty jsou pro přehlednost zkrácené — tvar polí je identický s §2.6.
         "products": [
           {
             "guid": "a1b2c3d4-0007-4000-9000-000000000007",
+            "code": "COKO-H70-100",
             "name": "Hořká čokoláda 70 % 100 g",
             "url": "https://www.example.cz/horka-cokolada-70-100-g/",
             "image": "1031-1_horka-cokolada-70-100-g.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d34&sg=1a2b3c4d",
@@ -438,6 +447,7 @@ Produkty jsou pro přehlednost zkrácené — tvar polí je identický s §2.6.
         "products": [
           {
             "guid": "a1b2c3d4-0008-4000-9000-000000000008",
+            "code": "SIRUP-KAR-250",
             "name": "Karamelový sirup 250 ml",
             "url": "https://www.example.cz/karamelovy-sirup-250-ml/",
             "image": "1041-1_karamelovy-sirup-250-ml.jpg?ff=1&x=1024&y=768&q=85&ts=6b0c1d35&sg=1a2b3c4d",
@@ -478,6 +488,42 @@ Accept: application/json
 ```json
 {
   "shortcode": "w-multipack-ABC12",
+  "codes": ["KAVA-BR-250", "KAVA-ET-250", "KAVA-KO-250"]
+}
+```
+
+| Pole | Typ | Povinné | Pravidla |
+|---|---|---|---|
+| `shortcode` | string | ano | Přesně **17 znaků** (`w-multipack-` + 5 znaků). Bez hranatých závorek. |
+| `codes` | array | ano | **Přesně `product_count`** položek — ani víc, ani míň. **V pořadí slotů**, viz §3.2. |
+| `codes[]` | string | ano | Kód varianty (`code`) tak, jak přišel z `GET`. |
+
+Validace probíhá ve dvou kolech: nejdřív se ověří `shortcode` a dohledá konfigurace,
+teprve pak se validuje `codes` (počet položek závisí na `product_count` nalezené
+konfigurace). Při špatném `shortcode` tedy v odpovědi 422 uvidíte chybu jen
+u `shortcode`, chyby v `codes` až v dalším pokusu.
+
+U `codes` backend ověřuje, že:
+
+- jich je přesně `product_count`,
+- každý kód patří do nabídky této konfigurace,
+- v režimu `separate_lists` patří kód na pozici *N* (od nuly) do sloupce *N + 1*.
+
+Porušení kteréhokoli bodu vrátí `422` (§4.3). Hlídat tohle v UI je přesto odpovědnost
+frontendu — zákazník nemá na 422 vůbec narazit.
+
+Co se **nevaliduje**:
+
+- **Dostupnost a viditelnost produktu si ohlídejte v UI** — viz §5.4.
+
+#### Původní tvar s `guids`
+
+Před zavedením kódů variant se výběr posílal jako pole GUIDů produktů. Tento tvar
+funguje dál beze změny, ale **pro nové integrace ho nepoužívejte**:
+
+```json
+{
+  "shortcode": "w-multipack-ABC12",
   "guids": [
     "a1b2c3d4-0001-4000-9000-000000000001",
     "a1b2c3d4-0002-4000-9000-000000000002",
@@ -486,39 +532,28 @@ Accept: application/json
 }
 ```
 
-| Pole | Typ | Povinné | Pravidla |
-|---|---|---|---|
-| `shortcode` | string | ano | Přesně **17 znaků** (`w-multipack-` + 5 znaků). Bez hranatých závorek. |
-| `guids` | array | ano | **Přesně `product_count`** položek — ani víc, ani míň. |
-| `guids[]` | string | ano | GUID produktu, přesně **36 znaků** (s pomlčkami), tak jak přišel z `GET`. |
+- `guids[]` je GUID produktu, přesně **36 znaků**, `guids` má přesně `product_count` položek.
+- **Z produktu s více variantami se do sady vždy dostane jeho první varianta** — i když je
+  v administraci doplňku vybraná jiná. Konkrétní variantu přes `guids` prodat nejde.
+- Pokud request obsahuje `codes`, pole `guids` se ignoruje.
+- Duplicitní GUIDy jsou povolené — v sadě se sloučí do jedné položky s odpovídajícím množstvím.
+- V režimu `separate_lists` platí i pro `guids` pořadí podle slotů (§3.2).
 
-Validace probíhá ve dvou kolech: nejdřív se ověří `shortcode` a dohledá konfigurace,
-teprve pak se validuje `guids` (počet položek závisí na `product_count` nalezené
-konfigurace). Při špatném `shortcode` tedy v odpovědi 422 uvidíte chybu jen
-u `shortcode`, chyby v `guids` až v dalším pokusu.
+### 3.2 Posílejte `codes` v pořadí slotů — neřaďte je
 
-Co se **nevaliduje**:
+Kódy posílejte **v pořadí slotů**, tak jak je zákazník vybral: první slot na pozici 0,
+druhý na pozici 1 atd. **Neřaďte je.**
 
-- **Duplicitní GUIDy jsou povolené.** Stejný produkt lze poslat vícekrát —
-  v sadě se sloučí do jedné položky s odpovídajícím množstvím.
-- **Posílejte výhradně GUIDy z odpovědi `GET configuration-products`.** Hlídat, že
-  zákazník skládá balíček jen z povolené nabídky (a ve správném slotu podle
-  `list_mode`), je odpovědnost frontendu — je to součást kontraktu, ne doporučení.
-- **Dostupnost a viditelnost produktu si ohlídejte v UI** — viz §5.4.
-
-### 3.2 Seřaďte `guids` před odesláním
-
-Backend deduplikuje sady podle klíče, který vzniká **spojením GUIDů v pořadí,
-v jakém dorazily**. Klíč je tedy **citlivý na pořadí**: `[A, B, C]` a `[C, B, A]`
-jsou pro backend dvě různé sady a v Shoptetu vzniknou dva produkty se stejným
-obsahem i cenou.
-
-**Vždy proto GUIDy před odesláním deterministicky seřaďte** (nejjednodušeji
-lexikograficky). Ušetříte tím zbytečné produkty v katalogu provozovatele a získáte
-konzistentní chování při opakovaném odeslání téhož výběru.
+- **Deduplikaci řeší backend sám.** Klíč sady skládá ze **seřazených** kódů, takže
+  stejná kombinace v jiném pořadí (`[A, B, C]` i `[C, B, A]`) vrátí tutéž sadu.
+  Řazení na frontendu je zbytečné.
+- **V režimu `separate_lists` na pořadí záleží.** Kód na pozici *N* musí patřit
+  do sloupce *N + 1* — seřazené kódy by skončily ve špatných sloupcích a backend
+  by vrátil `422`.
 
 ```js
-body: JSON.stringify({ shortcode, guids: [...selectedGuids].sort() });
+// selection = kódy variant podle slotů, např. ['KAVA-BR-250', 'KAVA-ET-250', 'KAVA-KO-250']
+body: JSON.stringify({ shortcode, codes: selection });
 ```
 
 ### 3.3 Odpověď — `201 Created` vs `200 OK`
@@ -526,7 +561,7 @@ body: JSON.stringify({ shortcode, guids: [...selectedGuids].sort() });
 | Kód | Význam |
 |---|---|
 | `201 Created` | Sada s tímto výběrem ještě neexistovala — byla právě vytvořena v Shoptetu. |
-| `200 OK` | Sada se stejným výběrem (a stejným pořadím GUIDů) už existuje — vrací se uložená. |
+| `200 OK` | Sada se stejnou kombinací kódů (v libovolném pořadí) už existuje — vrací se uložená. |
 
 **Tvar těla je v obou případech identický** a pro frontend se s nimi zachází stejně —
 stačí tedy testovat `response.ok`. Rozlišení má význam nanejvýš pro analytiku.
@@ -537,8 +572,8 @@ Odpověď **není** obalená do `data`:
 |---|---|---|
 | `code` | string | Kód varianty vytvořeného produktu-sady v Shoptetu. **Tohle se předává do košíku.** |
 | `price` | float | Finální cena sady po slevě, v základní měně e-shopu, na 2 desetinná místa. **Závazná hodnota** — viz §5.2. |
-| `products` | array | Rozpis položek sady, v pořadí odeslaných `guids`. Hodí se pro potvrzovací obrazovku nebo rozpad v košíku. |
-| `products[].code` | string \| null | Kód produktu v e-shopu. |
+| `products` | array | Rozpis položek sady, v pořadí odeslaných `codes`. Hodí se pro potvrzovací obrazovku nebo rozpad v košíku. |
+| `products[].code` | string \| null | Kód varianty produktu v e-shopu. |
 | `products[].name` | string | Název produktu. |
 | `products[].image` | string \| null | Opět **jen název souboru** — URL se skládá stejně jako v §2.4. |
 
@@ -552,11 +587,7 @@ curl -i -X POST \
   -H 'Accept: application/json' \
   -d '{
         "shortcode": "w-multipack-ABC12",
-        "guids": [
-          "a1b2c3d4-0001-4000-9000-000000000001",
-          "a1b2c3d4-0002-4000-9000-000000000002",
-          "a1b2c3d4-0003-4000-9000-000000000003"
-        ]
+        "codes": ["KAVA-BR-250", "KAVA-ET-250", "KAVA-KO-250"]
       }' \
   'https://shoptet.webotvurci.cz/eshop-endpoints/123456/multipack/product-set'
 ```
@@ -587,7 +618,8 @@ Odpověď `201 Created`:
 }
 ```
 
-Opakované odeslání téhož požadavku vrátí `200 OK` s naprosto stejným tělem.
+Opakované odeslání téže kombinace kódů (i v jiném pořadí) vrátí `200 OK` s naprosto
+stejným tělem.
 
 ### 3.5 Latence a dvojité odeslání
 
@@ -598,9 +630,8 @@ je řádově **stovky milisekund až jednotky sekund**.
 Z toho plyne:
 
 - Tlačítko „Do košíku" hned po kliknutí **zablokujte** a zobrazte loading stav.
-- Zabraňte dvojitému odeslání. Při shodném pořadí GUIDů druhé volání vrátí `200`
-  s toutéž sadou (nic se nerozbije), ale zbytečně zdržuje. Při odlišném pořadí
-  by vznikla druhá, duplicitní sada.
+- Zabraňte dvojitému odeslání. Druhé volání se stejnou kombinací kódů vrátí `200`
+  s toutéž sadou (nic se nerozbije), ale zbytečně zdržuje.
 - Nevolejte endpoint spekulativně při každé změně výběru — pouze při skutečném
   potvrzení zákazníkem.
 
@@ -614,9 +645,9 @@ Z toho plyne:
 |---|---|---|---|
 | `GET` konfigurace | `404` | `"Configuration not found."` (holý JSON **string**) | Pro danou kombinaci `projectId` + `shortcode` neexistuje konfigurace. |
 | `GET` konfigurace | `500` | `"Failed to get configuration products."` (holý JSON string) | Interní chyba — např. nedostupné Shoptet API při načítání měn, neexistující e-shop, poškozená produktová data. |
-| `POST` product-set | `422` | Objekt s chybami validace, viz §4.3 | `shortcode` nemá 17 znaků, `guids` nemá přesně `product_count` položek, některý GUID nemá 36 znaků. |
+| `POST` product-set | `422` | Objekt s chybami validace, viz §4.3 | `shortcode` nemá 17 znaků; `codes` nemá přesně `product_count` položek; některý kód nepatří do konfigurace nebo v `separate_lists` do svého sloupce. U původního tvaru s `guids` navíc GUID, který nemá 36 znaků. |
 | `POST` product-set | `404` | `"Configuration not found."` (holý JSON string) | `shortcode` neodpovídá žádné konfiguraci daného e-shopu. |
-| `POST` product-set | `404` | `"Create product-set failed."` (holý JSON string) | **Jakákoli jiná chyba** — neznámý GUID, selhání Shoptet API, nedokončená instalace doplňku, nedostupné navazující služby. |
+| `POST` product-set | `404` | `"Create product-set failed."` (holý JSON string) | **Jakákoli jiná chyba** — neznámý GUID (u `guids`), selhání Shoptet API, nedokončená instalace doplňku, nedostupné navazující služby. |
 
 ### 4.2 Pozor: 404 znamená dvě různé věci
 
@@ -638,12 +669,22 @@ Rozlišení textu použijte nanejvýš pro logování a diagnostiku.
 
 ### 4.3 Tvar chyby 422
 
-Tělo je **objekt** mapující název pole na pole textových chybových hlášek:
+Tělo je **objekt** mapující název pole na pole textových chybových hlášek.
+Chyba celého pole má klíč `codes`, chyba konkrétní položky klíč `codes.N`, kde *N*
+je index v odeslaném poli (od nuly) — tedy slot, ve kterém je problém:
 
 ```json
 {
-  "guids": [
-    "The guids field must contain 3 items."
+  "codes": [
+    "codes musí obsahovat právě 3 prvků."
+  ]
+}
+```
+
+```json
+{
+  "codes.2": [
+    "Zvolená hodnota pro codes.2 je neplatná."
   ]
 }
 ```
@@ -656,9 +697,9 @@ Tělo je **objekt** mapující název pole na pole textových chybových hláše
 }
 ```
 
-Hlášky jsou anglicky a jejich znění není součástí kontraktu — **nepoužívejte je jako
-text pro zákazníka.** Podle klíče (`guids` / `shortcode`) si zobrazte vlastní českou
-hlášku.
+Znění ani jazyk hlášek nejsou součástí kontraktu — **nepoužívejte je jako text pro
+zákazníka.** Podle klíče (`codes`, `codes.N`, `shortcode`; u původního tvaru `guids`)
+si zobrazte vlastní hlášku.
 
 ### 4.4 Doporučené robustní zpracování
 
@@ -728,7 +769,7 @@ jinak:
 
 | | Ceny ve výpisu (`GET`) | Cena sady (`POST`) |
 |---|---|---|
-| Základ | nejnižší platná cena napříč variantami produktu, včetně akčních cen | cena první varianty produktu |
+| Základ | cena varianty `code`, včetně akčních cen | cena variant z `codes` (u původního tvaru `guids` cena první varianty produktu) |
 | Měna | přepočtená pro každou měnu e-shopu (`price_CZK`, `price_EUR`, …) | vždy **základní měna e-shopu** |
 | Ceník (`priceListId`) | zohledněn | **nezohledněn** |
 
@@ -756,10 +797,10 @@ Konkrétně nefunguje:
 - „sdílený odkaz na sestavený balíček" nesoucí `code`,
 - uložené konfigurace v zákaznickém účtu odkazující na `code`.
 
-Pokud potřebujete zákazníkovi umožnit návrat k výběru, **ukládejte si GUIDy**
-vybraných produktů a `POST /product-set` zavolejte znovu. Díky deduplikaci
-(§3.2) buď dostanete `200` s existující sadou, nebo se vytvoří nová — v obou
-případech dostanete platný `code`.
+Pokud potřebujete zákazníkovi umožnit návrat k výběru, **ukládejte si kódy variant**
+vybraných produktů (`codes`, ne GUIDy) a `POST /product-set` zavolejte znovu. Díky
+deduplikaci (§3.2) buď dostanete `200` s existující sadou, nebo se vytvoří nová —
+v obou případech dostanete platný `code` sady.
 
 (Pro krátkodobé UI účely — např. rozpad sady na položky v košíku během téže
 návštěvy — je uložení odpovědi do `localStorage` v pořádku; jen se na jeho
@@ -786,6 +827,7 @@ Dostupnost je tedy odpovědností dvou vrstev:
 | `ratingCount` | | int, může být `0`. |
 | `image` | URL | jen **název souboru + query string** (§2.4). Může být `null`. |
 | `url` | vždy vyplněno | může být `null`. |
+| `guid` produktu | jednoznačný v nabídce | **není** — varianty jednoho produktu mají stejný `guid`. Identifikátor položky je `code` (§5.7). |
 | `default_category.*` | vždy vyplněno | `guid`, `name` i `visible` mohou být `null`. |
 | `price_{CODE}` | fixní klíč | **dynamický** podle měn e-shopu; hodnota může být `0` (chybí ceníková cena). |
 | `column_number` | vždy číslo | `null` v režimu `same_lists`. |
@@ -799,7 +841,8 @@ Dostupnost je tedy odpovědností dvou vrstev:
   z pole `products`. Neobjednané sady se z katalogu samy uklízejí (§5.3).
 - **Název sady a její obrázek určuje nastavení doplňku** v administraci
   (názvy vs. kódy produktů, výchozí obrázek). Frontend tyto hodnoty z API nedostane —
-  projeví se až v košíku a objednávce.
+  projeví se až v košíku a objednávce. U produktů s více variantami je v názvu sady
+  kód varianty v závorce, např. `Kávový hrnek 300 ml (HRNEK-300-BIL) + …`.
 - **API neposílá cachovací hlavičky.** Konfiguraci si držte v paměti stránky
   po dobu jedné návštěvy.
 - **Bez dokončené instalace doplňku** (`POST /product-set` potřebuje strukturu
@@ -807,12 +850,35 @@ Dostupnost je tedy odpovědností dvou vrstev:
   `"Create product-set failed."`. Pokud to vidíte na čerstvě nainstalovaném e-shopu,
   není to chyba integrace — dejte nám vědět.
 
+### 5.7 Varianty téhož produktu: klíčujte podle `code`, ne podle `guid`
+
+Jeden produkt může být v konfiguraci vícekrát, pokaždé s jinou variantou. Všechny
+takové položky mají **stejný `guid` i `name`** a liší se `code`, `stock` a cenou:
+
+```json
+[
+  { "guid": "a1b2c3d4-0009-4000-9000-000000000009", "code": "HRNEK-300-BIL", "name": "Kávový hrnek 300 ml", "stock": "12.000", "price_CZK": 199 },
+  { "guid": "a1b2c3d4-0009-4000-9000-000000000009", "code": "HRNEK-300-CER", "name": "Kávový hrnek 300 ml", "stock": "0.000", "price_CZK": 219 }
+]
+```
+
+Widget, který produkty klíčuje podle `guid` (`Map` podle GUID, `<option value>`
+s GUIDem, odeslání přes `guids`), má dva problémy:
+
+- **dvě varianty mu splynou do jedné položky** — zákazník uvidí jen jednu z nich,
+- **sada se založí z první varianty produktu**, i když zákazník (a obchodník
+  v administraci) vybral jinou.
+
+Řešení: jako identifikátor položky ve widgetu používejte **`code`** a do `POST`
+posílejte `codes`. Protože `name` je u variant stejný, doplňte do UI rozlišení —
+například kód varianty v závorce, jako to dělá backend v názvu sady.
+
 ---
 
 ## 6. Kompletní minimální příklad
 
-Vanilla JS, bez závislostí. Ukazuje celý flow: načtení konfigurace → seřazení GUIDů →
-vytvoření sady → vložení do košíku Shoptetu.
+Vanilla JS, bez závislostí. Ukazuje celý flow: načtení konfigurace → výběr kódů variant
+podle slotů → vytvoření sady → vložení do košíku Shoptetu.
 
 ```js
 const BASE = 'https://shoptet.webotvurci.cz';
@@ -834,18 +900,18 @@ const { data } = await cfgRes.json();
 // data.product_count | data.discount | data.list_mode | data.categories[]
 // → vykreslení konfigurátoru je na vás (viz 04-vlastni-frontend.md)
 
-// 2) Výběr zákazníka — musí být přesně data.product_count GUIDů
-const selectedGuids = getSelectedGuidsFromUi();
-if (selectedGuids.length !== data.product_count) {
+// 2) Výběr zákazníka — přesně data.product_count kódů variant (product.code), v pořadí slotů
+const selectedCodes = getSelectedCodesFromUi();
+if (selectedCodes.length !== data.product_count) {
   throw new Error(`Vyberte přesně ${data.product_count} produkty.`);
 }
 
-// 3) Vytvoření sady — guids SEŘADIT (deduplikace na BE je citlivá na pořadí)
+// 3) Vytvoření sady — codes NEŘADIT (v separate_lists musí sedět na sloupce, deduplikaci řeší BE)
 const setRes = await fetch(`${BASE}/eshop-endpoints/${projectId}/multipack/product-set`, {
   method: 'POST',
   credentials: 'omit',
   headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-  body: JSON.stringify({ shortcode: SHORTCODE, guids: [...selectedGuids].sort() }),
+  body: JSON.stringify({ shortcode: SHORTCODE, codes: selectedCodes }),
 });
 if (!setRes.ok) throw new Error('Sadu se nepodařilo vytvořit, zkuste to prosím znovu.');
 
